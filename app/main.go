@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"sync/atomic"
 )
 
@@ -34,14 +35,19 @@ func workHandler(w http.ResponseWriter, r *http.Request) {
 func metricsHandler(w http.ResponseWriter, r *http.Request) {
 	var workTotal = workCounter.Load()
 
-	fmt.Fprint(w, "# HELP work_requests_total Total number of /work requests handled\n")
-	fmt.Fprint(w, "# TYPE work_requests_total counter\n")
+	fmt.Fprintf(w, "# HELP work_requests_total Total number of /work requests handled\n")
+	fmt.Fprintf(w, "# TYPE work_requests_total counter\n")
 	fmt.Fprintf(w, "work_requests_total %d\n", workTotal)
 }
 
 func main() {
 
-	const addr = ":8080"
+	port, ok := os.LookupEnv("PORT")
+	if !ok {
+		port = "8080"
+	}
+
+	addr := fmt.Sprintf(":%s", port)
 	log.Printf("Starting server on: %s\n", addr)
 
 	http.HandleFunc("/healthz", healthzHandler)
