@@ -1,0 +1,5 @@
+*.test
+*.out
+kubeconfig/
+*.kubeconfig
+.DS_Store
