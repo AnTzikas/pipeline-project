@@ -63,3 +63,19 @@ p50=2.0ms  p95=3.0ms  p99=4.0ms  throughput=9122 req/s  0 errors
 
 Fails the CI job (non-zero exit) if any request errors or p95 exceeds the configured
 threshold (`-p95-ms`, default 200ms).
+
+
+## AWS Platform (in progress)
+
+Building this app's CI/CD foundation out into a full production-grade platform
+on AWS, entirely as code:
+
+- **Terraform** — VPC, subnets, EC2 (multi-AZ), S3 remote state, DNS
+- **Ansible** — Linux hardening + k3s cluster bootstrap (idempotent roles)
+- **ArgoCD** — GitOps delivery (app-of-apps, drift auto-correction)
+- **Prometheus / Grafana / Loki** — metrics, logs, SLOs, paging alerts
+- **CloudNativePG** — Postgres with S3 backups and tested point-in-time restore
+- **Chaos testing** — failure injection with measured MTTR per failure mode
+
+Runs on the AWS Free Plan (~€0). Rebuildable from zero with `make up`.
+See `docs/decisions/` for architecture decision records.
