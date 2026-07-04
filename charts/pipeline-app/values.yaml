@@ -1,0 +1,15 @@
+replicaCount: 2
+
+image:
+  repository: pipeline-app
+  tag: dev
+  pullPolicy: IfNotPresent
+
+containerPort: 8080
+
+service:
+  port: 8080
+
+probes:
+  initialDelaySeconds: 2
+  periodSeconds: 5
