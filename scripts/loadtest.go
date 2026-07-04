@@ -3,6 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"sort"
@@ -19,6 +20,14 @@ func main() {
 	flag.Parse()
 
 	fmt.Printf("Load testing %s: %d requests, concurrency %d\n", *url, *n, *concurrency)
+
+	client := &http.Client{
+		Transport: &http.Transport{
+			MaxIdleConns:        *concurrency,
+			MaxIdleConnsPerHost: *concurrency,
+			IdleConnTimeout:     90 * time.Second,
+		},
+	}
 
 	jobs := make(chan int, *n)
 	for i := 0; i < *n; i++ {
@@ -37,7 +46,7 @@ func main() {
 		go func() {
 			defer wg.Done()
 			for idx := range jobs {
-				dur, err := doRequest(*url)
+				dur, err := doRequest(client, *url)
 				if err != nil {
 					errCount.Add(1)
 					continue
@@ -77,14 +86,16 @@ func main() {
 	os.Exit(0)
 }
 
-func doRequest(url string) (time.Duration, error) {
+func doRequest(client *http.Client, url string) (time.Duration, error) {
 	start := time.Now()
-	resp, err := http.Get(url)
+	resp, err := client.Get(url)
 	if err != nil {
 		return 0, err
 	}
-
 	defer resp.Body.Close()
+
+	io.Copy(io.Discard, resp.Body)
+
 	if resp.StatusCode != http.StatusOK {
 		return 0, fmt.Errorf("unexpected status: %d", resp.StatusCode)
 	}

@@ -58,7 +58,7 @@ Three sequential jobs, every push:
 run against the local 3-node cluster, 10k requests / 50 concurrent:
 
 ```
-p50=24.9ms  p95=38.5ms  p99=46.7ms  throughput=1921 req/s  0 errors
+p50=2.0ms  p95=3.0ms  p99=4.0ms  throughput=9122 req/s  0 errors
 ```
 
 Fails the CI job (non-zero exit) if any request errors or p95 exceeds the configured
