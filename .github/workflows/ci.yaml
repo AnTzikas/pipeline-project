@@ -53,3 +53,54 @@ jobs:
           docker build --build-arg VERSION=${{ github.sha }} \
             -t ghcr.io/${{ steps.image.outputs.name }}:${{ github.sha }} .
           docker push ghcr.io/${{ steps.image.outputs.name }}:${{ github.sha }}
+  deploy-and-verify:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      IMAGE: ghcr.io/${{ needs.build-and-push.outputs.image }}:${{ github.sha }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull built image
+        run: docker pull "$IMAGE"
+
+      - name: Install kind
+        run: |
+          curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.23.0/kind-linux-amd64
+          chmod +x ./kind
+          sudo mv ./kind /usr/local/bin/kind
+
+      - name: Create kind cluster
+        run: kind create cluster --name pipeline --config kind/cluster.yaml
+
+      - name: Load image into kind
+        run: kind load docker-image "$IMAGE" --name pipeline
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+
+      - name: Helm install
+        run: |
+          helm install pipeline-app charts/pipeline-app \
+            --set image.repository=ghcr.io/${{ needs.build-and-push.outputs.image }} \
+            --set image.tag=${{ github.sha }}
+
+      - name: Wait for rollout
+        run: kubectl rollout status deployment/pipeline-app --timeout=90s
+
+      - name: Smoke test
+        run: ./scripts/smoke-test.sh
+
+      - name: Load test
+        run: ./scripts/load-test.sh
