@@ -1,0 +1,23 @@
+
+# Local Terraform working dir and plugins
+.terraform/
+
+# State files — may contain secrets in plaintext. NEVER commit.
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Variable files — machine-specific / may hold your public IP. Commit an *.example instead.
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# CLI config overrides
+override.tf
+override.tf.json
+.terraformrc
+terraform.rc
