@@ -26,5 +26,6 @@ module "compute" {
   	subnets_by_az   = module.network.public_subnet_by_az
   	public_key_path = var.public_key_path
 
+	instance_type = "t3.small"
   	nodes = local.nodes
 }

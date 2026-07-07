@@ -1,0 +1,17 @@
+---
+# 1. Fetch the official k3s installer onto the node.
+- name: Download the k3s install script
+  ansible.builtin.get_url:
+    url: https://get.k3s.io
+    dest: /usr/local/bin/k3s-install.sh
+    mode: "0755"
+
+# 2. Run it in AGENT mode. 'creates' guard = idempotent (skip if k3s already installed).
+- name: Install k3s (agent / worker)
+  ansible.builtin.command: /usr/local/bin/k3s-install.sh
+  args:
+    creates: /usr/local/bin/k3s
+  environment:
+    K3S_URL: "https://{{ hostvars[groups['k3s_server'][0]]['private_ip'] }}:6443"
+    K3S_TOKEN: "{{ hostvars[groups['k3s_server'][0]]['k3s_node_token'] }}"
+    INSTALL_K3S_EXEC: "agent --node-ip={{ private_ip }}"

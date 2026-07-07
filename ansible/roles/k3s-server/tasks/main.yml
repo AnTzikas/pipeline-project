@@ -1,0 +1,62 @@
+---
+# 1. Fetch the official k3s installer onto the node.
+- name: Download the k3s install script
+  ansible.builtin.get_url:
+    url: https://get.k3s.io
+    dest: /usr/local/bin/k3s-install.sh
+    mode: "0755"
+
+# 2. Run it in SERVER mode. The 'creates' guard makes this idempotent:
+#    if /usr/local/bin/k3s already exists, the task is skipped (no reinstall).
+- name: Install k3s (control plane)
+  ansible.builtin.command: /usr/local/bin/k3s-install.sh
+  args:
+    creates: /usr/local/bin/k3s
+  environment:
+    # INSTALL_K3S_EXEC passes flags to the k3s server:
+    #  --node-ip     advertise this node's PRIVATE IP for cluster traffic
+    #  --tls-san     add the private IP to the API cert (so agents can TLS-connect)
+    #  --disable     drop the bundled Traefik; we bring ingress-nginx in Phase 6
+    INSTALL_K3S_EXEC: "server --node-ip={{ private_ip }} --tls-san={{ private_ip }} --disable=traefik"
+
+# 3. The token isn't written instantly — wait for it before reading.
+- name: Wait for the node-token to be generated
+  ansible.builtin.wait_for:
+    path: /var/lib/rancher/k3s/server/node-token
+    timeout: 120
+
+# 4. Read the token off the server. 'slurp' returns base64; we decode it.
+- name: Read the k3s node-token
+  ansible.builtin.slurp:
+    src: /var/lib/rancher/k3s/server/node-token
+  register: k3s_token_raw
+
+# 5. Expose it as a FACT so the later agent play can read it via hostvars.
+#    This is the "threading the token" step from the plan.
+- name: Publish the node-token as a fact
+  ansible.builtin.set_fact:
+    k3s_node_token: "{{ k3s_token_raw.content | b64decode | trim }}"
+
+# 6. Read the admin kubeconfig (so kubectl works from your laptop).
+- name: Read the admin kubeconfig
+  ansible.builtin.slurp:
+    src: /etc/rancher/k3s/k3s.yaml
+  register: k3s_kubeconfig_raw
+
+# 7. Make sure the local destination dir exists (runs on YOUR machine).
+- name: Ensure local kubeconfig directory exists
+  ansible.builtin.file:
+    path: "{{ playbook_dir }}/../kubeconfig"
+    state: directory
+    mode: "0700"
+  delegate_to: localhost
+  become: false
+
+# 8. Write the kubeconfig to your laptop (delegate_to localhost = run here, not on the node).
+- name: Save the kubeconfig locally
+  ansible.builtin.copy:
+    content: "{{ k3s_kubeconfig_raw.content | b64decode }}"
+    dest: "{{ playbook_dir }}/../kubeconfig/cloud-platform.yaml"
+    mode: "0600"
+  delegate_to: localhost
+  become: false

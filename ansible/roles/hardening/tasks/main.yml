@@ -1,0 +1,91 @@
+---
+# ── SSH hardening ────────────────────────────────────────────────
+- name: Harden SSH — disable password auth and root login
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/99-hardening.conf
+    content: |
+      PasswordAuthentication no
+      PermitRootLogin no
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart ssh
+
+# ── Install the hardening packages (one apt call for all three) ──
+- name: Install hardening packages
+  ansible.builtin.apt:
+    name:
+      - fail2ban
+      - ufw
+      - unattended-upgrades
+      - chrony
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+# ── fail2ban: ban IPs after repeated failed logins ──────────────
+- name: Ensure fail2ban is running and enabled at boot
+  ansible.builtin.service:
+    name: fail2ban
+    state: started
+    enabled: true
+
+# ── ufw: host firewall (defense in depth behind the AWS SG) ─────
+- name: UFW — allow SSH
+  community.general.ufw:
+    rule: allow
+    port: "22"
+    proto: tcp
+
+- name: UFW — allow all traffic within the VPC (k3s node-to-node)
+  community.general.ufw:
+    rule: allow
+    src: 10.0.0.0/16
+
+- name: UFW — allow HTTP
+  community.general.ufw:
+    rule: allow
+    port: "80"
+    proto: tcp
+
+- name: UFW — allow HTTPS
+  community.general.ufw:
+    rule: allow
+    port: "443"
+    proto: tcp
+
+- name: UFW — default deny incoming
+  community.general.ufw:
+    direction: incoming
+    policy: deny
+
+- name: UFW — default allow outgoing
+  community.general.ufw:
+    direction: outgoing
+    policy: allow
+
+- name: UFW — enable the firewall
+  community.general.ufw:
+    state: enabled
+
+# ── Automatic security updates ──────────────────────────────────
+- name: Enable unattended-upgrades
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    owner: root
+    group: root
+    mode: "0644"
+
+# ── Time: consistent timezone + NTP sync ────────────────────────
+- name: Set timezone
+  community.general.timezone:
+    name: Europe/Athens
+
+- name: Ensure time sync (chrony) is running and enabled
+  ansible.builtin.service:
+    name: chrony
+    state: started
+    enabled: true

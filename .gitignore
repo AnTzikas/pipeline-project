@@ -5,3 +5,6 @@ kubeconfig/
 .DS_Store
 /app/app
 decisions
+
+
+ansible/inventory/hosts.ini
