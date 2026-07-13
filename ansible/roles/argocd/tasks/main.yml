@@ -1,0 +1,46 @@
+---
+- name: Install Helm on the server
+  ansible.builtin.shell: |
+    curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+  args:
+    creates: /usr/local/bin/helm      # idempotent: skip if helm already present
+
+- name: Add the argo Helm repo
+  ansible.builtin.command: helm repo add argo https://argoproj.github.io/argo-helm --force-update
+  changed_when: false
+
+- name: Install/upgrade ArgoCD (waits until it's ready)
+  ansible.builtin.command: >
+    helm upgrade --install argocd argo/argo-cd
+    --namespace argocd --create-namespace
+    --version {{ argocd_chart_version }}
+    --set configs.params.server\.insecure=true
+    --wait --timeout 5m
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: argocd_helm
+  changed_when: "'has been upgraded' in argocd_helm.stdout or 'has been installed' in argocd_helm.stdout"
+
+- name: Render the repo deploy-key secret (key read from the laptop, kept out of Git)
+  ansible.builtin.template:
+    src: repo-secret.yaml.j2
+    dest: /tmp/argocd-repo-secret.yaml
+    mode: "0600"
+
+- name: Apply the repo deploy-key secret
+  ansible.builtin.command: k3s kubectl apply -f /tmp/argocd-repo-secret.yaml
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: true
+
+- name: Render the root app-of-apps
+  ansible.builtin.template:
+    src: root-app.yaml.j2
+    dest: /tmp/argocd-root.yaml
+    mode: "0644"
+
+- name: Apply the root app-of-apps
+  ansible.builtin.command: k3s kubectl apply -f /tmp/argocd-root.yaml
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: true
