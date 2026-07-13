@@ -48,7 +48,7 @@ func main() {
 	}
 
 	addr := fmt.Sprintf(":%s", port)
-	log.Printf("Starting server on: %s\n", addr)
+	log.Printf("Starting the server on: %s\n", addr)
 
 	http.HandleFunc("/healthz", healthzHandler)
 
