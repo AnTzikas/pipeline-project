@@ -1,0 +1,7 @@
+# Minimal ArgoCD config for the learning cluster.
+# server.insecure = ArgoCD serves plain HTTP instead of self-signed HTTPS.
+# Safe here because we only ever reach the UI through a local port-forward
+# over the SSM tunnel — nothing is exposed to the network.
+configs:
+  params:
+    server.insecure: true
