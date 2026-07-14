@@ -14,7 +14,7 @@ spec:
         - name: image.repository
           value: ghcr.io/antzikas/pipeline-project
         - name: image.tag
-          value: "3a6c68700d34f5a52f81eb658ae5c7e61977bf5b"
+          value: "51a2dc9ab0fa39952d2e42f93b75187c95437ccc"
   destination:
     server: https://kubernetes.default.svc
     namespace: pipeline-app
