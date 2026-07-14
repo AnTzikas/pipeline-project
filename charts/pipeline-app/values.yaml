@@ -13,3 +13,8 @@ service:
 probes:
   initialDelaySeconds: 2
   periodSeconds: 5
+
+serviceMonitor:
+  enabled: false
+  interval: 30s
+  path: /metrics
