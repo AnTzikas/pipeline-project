@@ -26,16 +26,5 @@ tunnel:  ## SSM port-forward localhost:6443 -> server:6443 (keep running)
 nodes:  ## Show cluster nodes (needs 'make tunnel' running)
 	@KUBECONFIG=kubeconfig/cloud-platform.yaml kubectl get nodes -o wide
 
-argocd:  ## Bootstrap ArgoCD: install + repo credential + root app-of-apps
-	kubectl get namespace argocd >/dev/null 2>&1 || kubectl create namespace argocd
-	helm repo add argo https://argoproj.github.io/argo-helm
-	helm upgrade --install argocd argo/argo-cd -n argocd -f gitops/platform/argocd/values.yaml
-	kubectl create secret generic repo-pipeline-project -n argocd \
-		--from-literal=type=git \
-		--from-literal=url=git@github.com:AnTzikas/pipeline-project.git \
-		--from-file=sshPrivateKey=$(HOME)/.ssh/argocd-deploy \
-		--dry-run=client -o yaml | kubectl apply -f -
-	kubectl label secret repo-pipeline-project -n argocd \
-		argocd.argoproj.io/secret-type=repository --overwrite
-	kubectl apply -f gitops/bootstrap/root.yaml
-	@echo ">> ArgoCD bootstrapped. Root app-of-apps applied; children will sync from Git."
+argocd-ui:  ## Port-forward the ArgoCD UI to http://localhost:8080
+	kubectl port-forward svc/argocd-server -n argocd 8080:80

@@ -17,7 +17,7 @@
     #  --node-ip     advertise this node's PRIVATE IP for cluster traffic
     #  --tls-san     add the private IP to the API cert (so agents can TLS-connect)
     #  --disable     drop the bundled Traefik; we bring ingress-nginx in Phase 6
-    INSTALL_K3S_EXEC: "server --node-ip={{ private_ip }} --tls-san={{ private_ip }} --disable=traefik"
+    INSTALL_K3S_EXEC: "server --node-ip={{ private_ip }} --tls-san={{ private_ip }} --disable=traefik --node-taint CriticalAddonsOnly=true:NoExecute"
 
 # 3. The token isn't written instantly — wait for it before reading.
 - name: Wait for the node-token to be generated
