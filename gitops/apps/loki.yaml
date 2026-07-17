@@ -12,6 +12,7 @@ spec:
     helm:
       valuesObject:
         loki:
+          isDefault: False
           persistence:
             enabled: false
           resources:
