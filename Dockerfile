@@ -1,9 +1,9 @@
 # stage 1: builder
-FROM golang:1.22 AS builder
+FROM golang:1.23 AS builder
 
 WORKDIR /src
 
-COPY app/go.mod ./
+COPY app/go.mod app/go.sum ./
 RUN go mod download
 
 COPY app/ ./
