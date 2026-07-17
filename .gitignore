@@ -1,10 +1,19 @@
+#Go build artifacts
+/app/pipeline-app
 *.test
 *.out
+*.exe
+*.prof
+
+# Kubeconfig 
 kubeconfig/
 *.kubeconfig
-.DS_Store
-/app/app
-decisions
 
-
+#Gnerated Ansible incentory
 ansible/inventory/hosts.ini
+
+#OS
+.DS_Store
+
+#local docs (ignored for now)
+decisions
