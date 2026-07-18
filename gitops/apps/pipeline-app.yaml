@@ -14,7 +14,7 @@ spec:
         - name: image.repository
           value: ghcr.io/antzikas/pipeline-project
         - name: image.tag
-          value: "a05d966156a596a3ecf28a370ec14d0a635aca61"
+          value: "79e3b3803a9f72b788b87b5e6f8a9270060be9bc"
         - name: serviceMonitor.enabled
           value: "true"
   destination:
